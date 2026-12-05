@@ -40,7 +40,7 @@ let mode = modes.has(preferences?.mode) ? preferences.mode : 'structured';
 let fontSize = Number.isInteger(preferences?.fontSize)
   ? Math.min(maxSize, Math.max(minSize, preferences.fontSize))
   : 20;
-let bionic = ['off', 'normal', 'strong'].includes(preferences?.bionic) ? preferences.bionic : 'strong';
+let bionic = ['off', 'normal', 'strong'].includes(preferences?.bionic) ? preferences.bionic : 'normal';
 let theme = preferences?.theme === 'dark' ? 'dark' : 'ivory';
 let focus = false;
 let book = null;

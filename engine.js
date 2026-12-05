@@ -251,7 +251,7 @@ export function formatParagraph(text, density = 'light') {
   return parts;
 }
 
-const cues = /(?<quote>“[^”\r\n]+”|(?<!\p{L})"[^"\r\n]+"|‘(?:[^’\r\n]|’(?=\p{L}))+’(?!\p{L}))|(?<![\p{L}\p{N}_])(?:(?<number>[+-]?\d+(?:[.,:/–-]\d+)*(?:%|st|nd|rd|th)?)|(?<negative>no\s+longer|neither|nor|never|not|cannot|no|without|[\p{L}]+n['’]t)|(?<conditional>(?:only|even)\s+if|(?:provided|assuming)\s+that|unless|if)|(?<cue>on\s+the\s+other\s+hand|for\s+(?:example|instance)|in\s+(?:contrast|other\s+words|particular|short)|as\s+a\s+result|even\s+though|at\s+(?:least|most)|to\s+some\s+extent|however|therefore|although|nevertheless|nonetheless|consequently|because|whereas|despite|instead|otherwise|thus|hence|possibly|probably|typically|generally|but|yet))(?![\p{L}\p{N}_])/giu;
+const cues = /(?<quote>“[^”\r\n]+”|(?<!\p{L})"[^"\r\n]+"|‘(?:[^’\r\n]|’(?=\p{L}))+’(?!\p{L}))|(?<![\p{L}\p{N}_])(?<!\p{L}['’])(?:(?<number>[+-]?\d+(?:[.,:/–-]\d+)*(?:%|st|nd|rd|th)?)|(?<negative>no\s+longer|neither|nor|never|not|cannot|no|without|[\p{L}]+n['’]t)|(?<conditional>(?:only|even)\s+if|(?:provided|assuming)\s+that|unless|if)|(?<cue>on\s+the\s+other\s+hand|for\s+(?:example|instance)|in\s+(?:contrast|other\s+words|particular|short)|as\s+a\s+result|even\s+though|at\s+(?:least|most)|to\s+some\s+extent|however|therefore|although|nevertheless|nonetheless|consequently|because|whereas|despite|instead|otherwise|thus|hence|possibly|probably|typically|generally|but|yet))(?![\p{L}\p{N}_]|['’]\p{L})/giu;
 
 export function highlightParts(text) {
   const parts = [];
