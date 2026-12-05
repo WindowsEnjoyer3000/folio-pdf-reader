@@ -18,29 +18,35 @@
 <body>
   <a class="skip" href="#reader">Skip to page</a>
   <header class="masthead">
-    <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-        <path d="M21 13c-4-4-9-5-15-4v22c6-1 11 0 15 4 4-4 9-5 15-4V9c-6-1-11 0-15 4Zm0 0v22M10 15c3 0 6 1 8 3m-8 3c3 0 6 1 8 3m6-6c2-2 5-3 8-3m-8 9c2-2 5-3 8-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <h1 class="sr-only">Folio PDF reader</h1>
+    <div class="brand" aria-hidden="true">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
+        <path d="M4 8.5c5.8-.6 10.1 1 14.5 4.2v20.8C14.3 30 9.8 28.4 4 28.8V8.5Zm17 4.2c4.3-3.1 9.4-4.9 15-4.2v20.3c-6-.4-10.7 1.4-15 4.7V12.7Zm.2-4.3C24.4 5.2 28.6 3.2 33 2.4v3.4c-4.5.2-8.3 1.6-11.8 3.9V8.4Z"/>
       </svg>
-      <span>Folio</span>
+      <span class="brand-name">Folio</span>
     </div>
     <div class="document-switcher">
-      <button id="document-toggle" class="document-toggle" type="button" aria-label="Document actions" aria-expanded="false" aria-controls="document-panel" popovertarget="document-panel">
-        <span class="doc-label">Document</span>
+      <button id="document-toggle" class="document-toggle" type="button" aria-labelledby="doc-kind book-title doc-menu-label" aria-expanded="false" aria-controls="document-panel" popovertarget="document-panel">
+        <span id="doc-kind" class="doc-label">Sample PDF</span>
         <span id="book-title">Opening sample…</span>
+        <span id="doc-menu-label" class="sr-only">Document actions</span>
         <span class="chevron" aria-hidden="true"></span>
       </button>
       <section id="document-panel" class="popover" popover="auto" aria-label="Document actions">
-        <input id="pdf-input" type="file" accept=".pdf,application/pdf" hidden>
-        <button id="open-pdf" class="open-button" type="button">Open PDF…</button>
         <button id="keep-pdf" class="menu-action" type="button" hidden>Keep this PDF on this device</button>
-        <button id="forget-pdf" class="menu-action" type="button" hidden>Forget saved PDF</button>
+        <button id="forget-pdf" class="menu-action" type="button" hidden>Remove stored copy</button>
         <button id="save-copy" class="menu-action" type="button" disabled>Save reading copy</button>
         <button id="open-demo" class="menu-action" type="button" hidden>Open sample document</button>
-        <small id="offline-status" role="status"></small>
+        <button id="open-help" type="button" class="menu-action">Folio guide</button>
+        <small id="offline-status" role="status" tabindex="-1"></small>
       </section>
     </div>
     <span class="privacy"><span aria-hidden="true"></span> Local to this device</span>
+    <input id="pdf-input" type="file" accept=".pdf,application/pdf" hidden>
+    <button id="open-pdf" class="open-button" type="button" aria-label="Open PDF">
+      <svg class="control-icon action-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 14.5v-10h5l2 2H17v2M2.5 15.5l2.4-6.2H18l-2.4 6.2z"/></svg>
+      <span class="open-label">Open PDF</span>
+    </button>
     <button id="settings-toggle" type="button" aria-label="Reading settings" aria-expanded="false" aria-controls="settings-panel" popovertarget="settings-panel">Aa</button>
   </header>
   <section id="settings-panel" class="popover" popover="auto" aria-label="Reading settings"></section>
@@ -51,10 +57,10 @@
         <section class="setting-block">
           <h2 class="eyebrow" id="mode-label">Text layout</h2>
           <div class="modes" role="group" aria-labelledby="mode-label">
-            <button type="button" data-mode="structured" aria-pressed="true">Indented clauses</button>
-            <button type="button" data-mode="light" aria-pressed="false">Sentence breaks</button>
-            <button type="button" data-mode="plain" aria-pressed="false">Paragraphs</button>
-            <button type="button" data-mode="original" aria-pressed="false">Original PDF page</button>
+            <button type="button" data-mode="structured" aria-pressed="true"><svg class="control-icon mode-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h13M3 8h4m2 0h8M3 12h4m2 0h6M3 16h10"/></svg><span>Indented clauses</span></button>
+            <button type="button" data-mode="light" aria-pressed="false"><svg class="control-icon mode-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h14M3 10h10M3 15h13"/></svg><span>Sentence breaks</span></button>
+            <button type="button" data-mode="plain" aria-pressed="false"><svg class="control-icon mode-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14M3 8h14M3 12h14M3 16h7"/></svg><span>Paragraphs</span></button>
+            <button type="button" data-mode="original" aria-pressed="false"><svg class="control-icon mode-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3 3.5v11.5H5zM12 2.5V6h3"/></svg><span>Original PDF page</span></button>
           </div>
         </section>
         <section class="setting-block">
@@ -75,10 +81,10 @@
         </section>
         <section class="setting-block">
           <h2 class="eyebrow">Reading aids</h2>
-          <button type="button" id="guide-toggle" class="menu-action" aria-pressed="false">Paragraph guide</button>
+          <button type="button" id="guide-toggle" class="menu-action" aria-pressed="false"><svg class="control-icon action-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14M3 16h14M3 8h14v4H3z"/></svg><span>Paragraph guide</span></button>
           <button type="button" id="clear-mark" class="menu-action" hidden>Clear passage mark</button>
-          <button type="button" id="read-aloud" class="menu-action">Read paragraph aloud</button>
-          <button type="button" id="word-reader" class="menu-action">Read one word at a time</button>
+          <button type="button" id="read-aloud" class="menu-action"><svg class="control-icon action-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3zM13 7a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/></svg><span>Read paragraph aloud</span></button>
+          <button type="button" id="word-reader" class="menu-action"><svg class="control-icon action-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v13l11-6.5z"/></svg><span>Read one word at a time</span></button>
         </section>
       </div>
     </aside>
@@ -118,7 +124,36 @@
       <div class="page-foot" id="page-foot"></div>
     </main>
   </div>
-  <dialog id="password-dialog">
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <div class="help-head">
+      <h2 id="help-title">Folio guide</h2>
+      <button id="close-help" class="help-close quiet-button" type="button" autofocus>Close</button>
+    </div>
+    <dl class="help-list">
+      <div class="help-item">
+        <dt>Open a document</dt>
+        <dd>Choose Open PDF or drop a file on the reader. For an image-only page, choose Read text with OCR to recognize the English text on your device.</dd>
+      </div>
+      <div class="help-item">
+        <dt>Set your reading view</dt>
+        <dd>Choose a layout and adjust word emphasis in reading settings. On smaller screens, open Aa. Original PDF page shows the printed layout.</dd>
+      </div>
+      <div class="help-item">
+        <dt>Keep your place</dt>
+        <dd>Tap the margin beside a paragraph to mark it. With Paragraph guide on, tap anywhere in the paragraph. Use the reading aids to hear or play the current passage.</dd>
+      </div>
+      <div class="help-item">
+        <dt>Files and offline reading</dt>
+        <dd>Folio processes PDFs on your device and remembers your reading position. Open the document title and choose Keep this PDF on this device to retain a local copy. You can remove it from that menu.</dd>
+        <dd><button id="clear-history" class="quiet-button" type="button">Clear reading history…</button><span id="history-status" role="status"></span></dd>
+      </div>
+      <div class="help-item" id="install-guide">
+        <dt>Install Folio</dt>
+        <dd>In Safari on iPhone or iPad, use Share, then Add to Home Screen. In Edge or Chrome on a PC, use the browser’s install option. Open the installed app online once and look for Ready offline in the document menu.</dd>
+      </div>
+    </dl>
+  </dialog>
+  <dialog id="password-dialog" aria-labelledby="password-label">
     <form id="password-form" method="dialog">
       <label id="password-label" for="pdf-password">PDF password</label>
       <input id="pdf-password" type="password" autocomplete="off" required>

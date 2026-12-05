@@ -1,4 +1,4 @@
-const smallScreen = matchMedia('(max-width: 760px)');
+const smallScreen = matchMedia('(max-width: 900px)');
 const byId = id => document.getElementById(id);
 const sidebar = document.querySelector('.controls');
 const settings = byId('settings-content');
@@ -62,3 +62,14 @@ settings.addEventListener('click', event => {
   }
 // Close the popover before the activated control opens a modal dialog.
 }, { capture: true });
+
+const helpDialog = byId('help-dialog');
+byId('open-help').addEventListener('click', () => {
+  closePanel(documentPanel);
+  helpDialog.showModal();
+});
+byId('close-help').addEventListener('click', () => helpDialog.close());
+helpDialog.addEventListener('close', () => documentToggle.focus({ preventScroll: true }));
+if (window.folioNative || matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+  byId('install-guide').hidden = true;
+}

@@ -1,5 +1,5 @@
 import { wordPrefixes } from './bionic.js';
-import { formatParagraph, highlightParts, paragraphsFromPage } from './engine.js';
+import { formatParagraph, highlightParts, analyzePage } from './engine.js';
 
 const stylesheet = `
   :root { color-scheme: light; --paper: #fcf8ee; --ink: #23281e; --muted: #555d50; --rule: #cecfc0;
@@ -28,6 +28,7 @@ const stylesheet = `
   .quote { color: var(--quote); }
   [data-bionic=on] :is(.conditional,.cue,.negative) { font-weight:400 }
   .word-prefix { font-weight:750 }
+  h3 { margin:.25em 0 .65em; font:normal 1.45em/1.2 Georgia,serif; break-after:avoid }
   @media print {
     :root[data-theme] { color-scheme: light; --paper: #fff; --ink: #111; --muted: #333; --rule: #999;
       --cue: #24543f; --negative: #803b30; --conditional: #6b481d; --number: #365587; --quote: #6b3f78; }
@@ -96,7 +97,7 @@ export async function makeReadingCopy(pdf, {
       signal?.throwIfAborted();
       const { items } = await sourcePage.getTextContent();
       signal?.throwIfAborted();
-      result = paragraphsFromPage(items, sourcePage.getViewport({ scale: 1 }));
+      result = analyzePage(items, sourcePage.getViewport({ scale: 1 }));
     } catch {
       signal?.throwIfAborted();
       failed = true;
@@ -123,7 +124,11 @@ export async function makeReadingCopy(pdf, {
       html.push('<p class="notice">' + message + '</p>');
     }
     let line = 0;
-    for (const paragraph of result.paragraphs) html.push(exportParagraph(paragraph, mode, () => ++line, bionic));
+    for (const paragraph of result.paragraphs) {
+      html.push(result.headings?.has(paragraph)
+        ? '<h3>' + escapeText(paragraph) + '</h3>'
+        : exportParagraph(paragraph, mode, () => ++line, bionic));
+    }
     html.push('</section>');
     onProgress?.(number, pdf.numPages);
     // Let progress render and the cancel event run between pages.

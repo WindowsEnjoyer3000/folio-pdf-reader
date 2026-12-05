@@ -1,11 +1,26 @@
 {
-  "name":"Folio PDF Reader",
-  "short_name":"Folio",
-  "description":"Read English PDFs in a structured, page-linked view.",
-  "start_url":"./",
-  "scope":"./",
-  "display":"standalone",
-  "background_color":"#faf8f2",
-  "theme_color":"#163e36",
-  "icons":[{"src":"./icon-192.png","sizes":"192x192","type":"image/png"},{"src":"./icon-512.png","sizes":"512x512","type":"image/png"}]
+  "name": "Folio PDF Reader",
+  "short_name": "Folio",
+  "description": "Read English PDFs with adjustable layouts, saved passages and offline OCR.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f6f0",
+  "theme_color": "#183f36",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./",
+  "lang": "en"
 }

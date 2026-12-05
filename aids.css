@@ -4,7 +4,8 @@
   overflow: auto;
   padding: clamp(1rem, 3vw, 1.8rem);
   border: 1px solid var(--rule);
-  border-radius: .55rem;
+  border-radius: .8rem;
+  box-shadow: var(--float-shadow);
   color: var(--ink);
   background: var(--paper);
   font: 1rem/1.5 var(--sans);
@@ -23,12 +24,13 @@
   min-width:44px;
   font:inherit;
   color:var(--ink);
-  background:var(--panel);
-  border:1px solid var(--rule);
-  border-radius:.3rem;
+  background:var(--control);
+  border:1px solid var(--control-edge);
+  border-radius:.45rem;
   padding:.45rem .7rem;
 }
-#passage-aid #aid-toggle { color:var(--paper); background:var(--ink); }
+#passage-aid button:enabled:hover { background:var(--hover); }
+#passage-aid #aid-toggle { color:var(--on-strong); background:var(--strong); }
 #aid-stage {
   width:100%;
   margin:1rem 0;

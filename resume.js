@@ -75,6 +75,7 @@ export function createResume({ openDocument, pickFile, goToPage, notice }) {
   let elements = [], signatures = [], record = {}, index = -1, busy = false;
   let guide = read(GUIDE) === true;
   let scrollTimer, boundary, restoring = false, flashTimer, epoch = 0;
+  let historyPaused = false;
   let last = read(LAST);
   if (!last || typeof last.name !== 'string' || typeof last.key !== 'string') last = null;
 
@@ -138,9 +139,9 @@ export function createResume({ openDocument, pickFile, goToPage, notice }) {
   });
 
   function recordKey() { return 'folio.passage.' + current.positionKey; }
-  function save() { if (current) store(recordKey(), record); }
+  function save() { if (current && !historyPaused) store(recordKey(), record); }
   function setLast() {
-    if (!current || current.sample) return;
+    if (!current || current.sample || historyPaused) return;
     if (last?.key === current.positionKey && last.page === page && last.name === file?.name) return;
     last = {key: current.positionKey, name: file?.name || current.name, page};
     store(LAST, last);
@@ -266,6 +267,7 @@ export function createResume({ openDocument, pickFile, goToPage, notice }) {
   function documentOpened(book, openedFile, number) {
     beforeRender();
     epoch++;
+    historyPaused = false;
     current = book;
     file = openedFile || null;
     page = number;
@@ -380,7 +382,27 @@ export function createResume({ openDocument, pickFile, goToPage, notice }) {
   });
   controls();
   loadCatalog().catch(() => {});
-  return {startup, continueLast, lastDocument: () => last, documentOpened, beforeRender, afterRender, capture, restore,
+  function resetActiveHistory() {
+    clearTimeout(scrollTimer);
+    historyPaused = true;
+    last = null;
+    record = {};
+    paint(-1);
+    controls();
+  }
+  function clearHistory() {
+    for (const key of Object.keys(localStorage)) {
+      if (key === LAST || key.startsWith('folio.position.') || key.startsWith('folio.passage.')) {
+        localStorage.removeItem(key);
+      }
+    }
+    resetActiveHistory();
+    localStorage.setItem('folio.history-cleared', String(Date.now()));
+  }
+  window.addEventListener('storage', event => {
+    if (event.key === 'folio.history-cleared') resetActiveHistory();
+  });
+  return {clearHistory, savesHistory: () => !historyPaused, startup, continueLast, lastDocument: () => last, documentOpened, beforeRender, afterRender, capture, restore,
     currentPassage: () => {
       if (!rendered || !elements.length) return null;
       const i = record.mark?.page === page ? locatePassage(signatures, record.mark) : visibleIndex();

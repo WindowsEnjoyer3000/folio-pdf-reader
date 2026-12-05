@@ -173,6 +173,32 @@ export function paragraphsFromPage(items, viewport) {
   return { paragraphs: groups.flatMap(lines => assembleParagraphs(lines, size)), uncertain: false };
 }
 
+// Promote only a whole, unique paragraph that the PDF draws as a single
+// conspicuously larger text run. Ambiguous text and OCR keep normal styling.
+export function analyzePage(items, viewport) {
+  const result = paragraphsFromPage(items, viewport);
+  const headings = new Set();
+  if (result.uncertain || result.paragraphs.length < 2) return { ...result, headings };
+  const runs = items.filter(item => item.str?.trim() && item.height > 0);
+  const bySize = [...runs].sort((a, b) => a.height - b.height);
+  const halfway = bySize.reduce((sum, item) => sum + item.str.length, 0) / 2;
+  let length = 0;
+  const body = bySize.find(item => (length += item.str.length) >= halfway);
+  if (!body) return { ...result, headings };
+  const duplicates = new Set();
+  const seen = new Set();
+  for (const paragraph of result.paragraphs) {
+    if (seen.has(paragraph)) duplicates.add(paragraph);
+    seen.add(paragraph);
+  }
+  for (const run of runs) {
+    const text = run.str.trim();
+    if (run.height >= body.height * 1.3 && text.length <= 120 && /[a-z]/i.test(text)
+        && seen.has(text) && !duplicates.has(text)) headings.add(text);
+  }
+  return { ...result, headings };
+}
+
 const abbreviation = /\b(?:mr|mrs|ms|dr|prof|sr|jr|st|vs|etc|cf|fig|no|vol|pp?|eds?|[a-z])\.$|\b(?:[a-z]\.){2,}$/iu;
 const sentenceStart = /^[“‘"'(]?[A-Z0-9]/u;
 const subordinate = /^(?:only\s+if|even\s+(?:if|though)|because(?!\s+of\b)|unless|provided\s+that|assuming\s+that)\b/iu;
