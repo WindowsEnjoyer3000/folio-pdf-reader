@@ -1,0 +1,14 @@
+#reader-text > :is(p,h2)[data-current-passage],
+#reader-text > :is(p,h2)[data-resumed-passage] {
+  outline: 0;
+  box-shadow: -3px 0 0 var(--pine);
+  background-color: color-mix(in srgb, var(--pine) 5%, transparent);
+}
+:root[data-theme="dark"] #reader-text > :is(p,h2)[data-current-passage],
+:root[data-theme="dark"] #reader-text > :is(p,h2)[data-resumed-passage] {
+  box-shadow: -3px 0 0 #a9d1b6;
+  background-color: #293a31;
+}
+.kept-shelf { border-block: 1px solid var(--rule); padding: .5rem 0; margin: .35rem 0; }
+.kept-shelf label { display: block; font-size: .82rem; margin-bottom: .35rem; }
+.kept-shelf select { width: 100%; max-width: 100%; min-height: 44px; font: inherit; color: inherit; background: var(--paper); }

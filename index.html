@@ -10,6 +10,9 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./resume.css">
+  <link rel="stylesheet" href="./aids.css">
+  <script type="module" src="./layout.js"></script>
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -20,64 +23,73 @@
         <path d="M21 13c-4-4-9-5-15-4v22c6-1 11 0 15 4 4-4 9-5 15-4V9c-6-1-11 0-15 4Zm0 0v22M10 15c3 0 6 1 8 3m-8 3c3 0 6 1 8 3m6-6c2-2 5-3 8-3m-8 9c2-2 5-3 8-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <span>Folio</span>
-      <span class="brand-caption">PDF reader</span>
     </div>
-    <div class="header-actions">
-      <span class="privacy"><span aria-hidden="true"></span> Local to this device</span>
-      <input id="pdf-input" type="file" accept=".pdf,application/pdf" hidden>
-      <button id="open-pdf" class="open-button" type="button">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 17V7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v2M3 17l3-6h15l-3 7H5a2 2 0 0 1-2-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        Open PDF
+    <div class="document-switcher">
+      <button id="document-toggle" class="document-toggle" type="button" aria-label="Document actions" aria-expanded="false" aria-controls="document-panel" popovertarget="document-panel">
+        <span class="doc-label">Document</span>
+        <span id="book-title">Opening sample…</span>
+        <span class="chevron" aria-hidden="true"></span>
       </button>
+      <section id="document-panel" class="popover" popover="auto" aria-label="Document actions">
+        <input id="pdf-input" type="file" accept=".pdf,application/pdf" hidden>
+        <button id="open-pdf" class="open-button" type="button">Open PDF…</button>
+        <button id="keep-pdf" class="menu-action" type="button" hidden>Keep this PDF on this device</button>
+        <button id="forget-pdf" class="menu-action" type="button" hidden>Forget saved PDF</button>
+        <button id="save-copy" class="menu-action" type="button" disabled>Save reading copy</button>
+        <button id="open-demo" class="menu-action" type="button" hidden>Open sample document</button>
+        <small id="offline-status" role="status"></small>
+      </section>
     </div>
+    <span class="privacy"><span aria-hidden="true"></span> Local to this device</span>
+    <button id="settings-toggle" type="button" aria-label="Reading settings" aria-expanded="false" aria-controls="settings-panel" popovertarget="settings-panel">Aa</button>
   </header>
+  <section id="settings-panel" class="popover" popover="auto" aria-label="Reading settings"></section>
 
   <div class="workspace">
     <aside class="controls" aria-label="Reader controls">
-      <div class="book">
-        <div class="document-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M7 3h7l4 4v14H7zM14 3v5h4M10 12h5m-5 4h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-        <div class="book-detail">
-          <span class="eyebrow">Current document</span>
-          <h1 id="book-title">Opening sample…</h1>
-          <button type="button" class="text-button" id="open-demo" hidden>Open sample document</button>
-        </div>
-      </div>
-
-      <div class="control-section">
-        <span class="eyebrow" id="mode-label">Reading view</span>
-        <div class="modes" role="group" aria-labelledby="mode-label">
-          <button type="button" data-mode="structured" aria-pressed="true"><span>Structured</span><small>Indented lines and cues</small></button>
-          <button type="button" data-mode="light" aria-pressed="false"><span>Light</span><small>Gentler breaks and cues</small></button>
-          <button type="button" data-mode="plain" aria-pressed="false"><span>Plain</span><small>Extracted paragraphs</small></button>
-          <button type="button" data-mode="original" aria-pressed="false"><span>Original</span><small>Original PDF page</small></button>
-        </div>
-      </div>
-
-      <div class="control-section type-section">
-        <span class="eyebrow" id="font-label">Text size</span>
-        <div class="font-controls" role="group" aria-labelledby="font-label">
-          <button type="button" id="size-down" aria-label="Decrease text size">A−</button>
-          <output id="font-size" aria-live="polite">20 px</output>
-          <button type="button" id="size-up" aria-label="Increase text size">A+</button>
-        </div>
-      </div>
-      <div class="control-section export-section">
-        <label class="prefix-control" for="bionic">Bionic emphasis
-          <select id="bionic"><option value="off">Off</option><option value="normal" selected>Medium</option><option value="strong">Strong</option></select>
-        </label>
-        <button id="save-copy" class="quiet-button" type="button" disabled>Save reading copy</button>
+      <div id="settings-content">
+        <section class="setting-block">
+          <h2 class="eyebrow" id="mode-label">Text layout</h2>
+          <div class="modes" role="group" aria-labelledby="mode-label">
+            <button type="button" data-mode="structured" aria-pressed="true">Indented clauses</button>
+            <button type="button" data-mode="light" aria-pressed="false">Sentence breaks</button>
+            <button type="button" data-mode="plain" aria-pressed="false">Paragraphs</button>
+            <button type="button" data-mode="original" aria-pressed="false">Original PDF page</button>
+          </div>
+        </section>
+        <section class="setting-block">
+          <h2 class="eyebrow">Appearance</h2>
+          <label class="setting-row" for="bionic">Word emphasis
+            <select id="bionic"><option value="off">Off</option><option value="normal" selected>Medium</option><option value="strong">Strong</option></select>
+          </label>
+          <div class="setting-row">
+            <span id="font-label">Text size</span>
+            <div class="font-controls" role="group" aria-labelledby="font-label">
+              <button type="button" id="size-down" aria-label="Decrease text size">A−</button>
+              <output id="font-size" aria-live="polite">20 px</output>
+              <button type="button" id="size-up" aria-label="Increase text size">A+</button>
+            </div>
+          </div>
+          <div class="setting-row"><span>Page color</span><button type="button" id="theme-toggle" class="quiet-button" aria-pressed="false">Dark</button></div>
+          <div id="phone-focus-slot"></div>
+        </section>
+        <section class="setting-block">
+          <h2 class="eyebrow">Reading aids</h2>
+          <button type="button" id="guide-toggle" class="menu-action" aria-pressed="false">Paragraph guide</button>
+          <button type="button" id="clear-mark" class="menu-action" hidden>Clear passage mark</button>
+          <button type="button" id="read-aloud" class="menu-action">Read paragraph aloud</button>
+          <button type="button" id="word-reader" class="menu-action">Read one word at a time</button>
+        </section>
       </div>
     </aside>
 
     <main id="reader" class="reader" tabindex="-1" aria-label="Document page">
       <div class="page-bar">
         <div class="reading-actions">
-          <span id="view-label" class="view-label">Structured view</span>
+          <span id="view-label" class="view-label">Indented clauses</span>
           <button type="button" id="focus-mode" class="quiet-button" aria-pressed="false">Focus</button>
-          <button type="button" id="theme-toggle" class="quiet-button" aria-pressed="false">Dark</button>
         </div>
+        <div class="passage-tools"><button type="button" id="passage-prev" class="quiet-button" aria-label="Previous paragraph" hidden>↑</button><button type="button" id="passage-next" class="quiet-button" aria-label="Next paragraph" hidden>↓</button></div>
         <nav class="pagination" aria-label="Page navigation">
           <button type="button" id="page-prev" aria-label="Previous page" disabled>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -93,7 +105,7 @@
           </button>
         </nav>
       </div>
-      <small id="offline-status" role="status"></small>
+      <button type="button" id="continue-book" class="quiet-button" hidden>Continue reading</button>
       <div id="export-status" class="notice" role="status" hidden></div>
       <div id="notice" class="notice" role="status" hidden></div>
       <div class="sheet" id="page-sheet" aria-busy="true">
@@ -121,7 +133,3 @@
   </div>
 </body>
 </html>
-
-
-
-

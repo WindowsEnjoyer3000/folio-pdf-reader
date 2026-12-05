@@ -174,9 +174,10 @@ export function paragraphsFromPage(items, viewport) {
 }
 
 const abbreviation = /\b(?:mr|mrs|ms|dr|prof|sr|jr|st|vs|etc|cf|fig|no|vol|pp?|eds?|[a-z])\.$|\b(?:[a-z]\.){2,}$/iu;
-const transition = /^(?:however|therefore|nevertheless|nonetheless|consequently|instead|for example|in contrast|on the other hand|by contrast|as a result)\b/iu;
+const sentenceStart = /^[“‘"'(]?[A-Z0-9]/u;
 const subordinate = /^(?:only\s+if|even\s+(?:if|though)|because(?!\s+of\b)|unless|provided\s+that|assuming\s+that)\b/iu;
-const afterComma = /^(?:and|but|although|whereas|if|which\s+(?:means|implies))\b/iu;
+const dependentAfterComma = /^(?:although|whereas|if|which\s+(?:means|implies))\b/iu;
+const coordinator = /^(?:and|but)\b/iu;
 
 export function formatParagraph(text, density = 'light') {
   if (!text) return [];
@@ -195,14 +196,21 @@ export function formatParagraph(text, density = 'light') {
   };
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
-    if (quote && char === quote && (quote !== '’' || !/\p{L}/u.test(text[i + 1] ?? ''))) {
+    if (quote && char === quote &&
+        (!/['’]/u.test(quote) || !/\p{L}/u.test(text[i + 1] ?? ''))) {
       quote = '';
+      // The closing mark belongs to the quoted sentence. Resume at the ordinary
+      // sentence boundary only when the text following it starts a new sentence.
+      if (!brackets.length && /[.!?]/u.test(text[i - 1] ?? '') &&
+          /\s/u.test(text[i + 1] ?? '') && sentenceStart.test(text.slice(i + 1).trimStart()) &&
+          !abbreviation.test(text.slice(start, i))) split(i + 1, 0);
       continue;
     }
     if (quote) continue;
     const opensQuote = i === 0 || /[\s([{]/u.test(text[i - 1]);
-    if (char === '“' || (opensQuote && /["‘]/u.test(char))) {
-      quote = char === '“' ? '”' : char === '‘' ? '’' : '"';
+    const straightSingleQuote = opensQuote && char === "'" && /'(?![\p{L}\p{M}])/u.test(text.slice(i + 1));
+    if (char === '“' || (opensQuote && (/["‘]/u.test(char) || straightSingleQuote))) {
+      quote = char === '“' ? '”' : char === '‘' ? '’' : char;
       continue;
     }
     if (structured && !brackets.length && /\s/u.test(text[i - 1] ?? '') &&
@@ -210,13 +218,17 @@ export function formatParagraph(text, density = 'light') {
       const before = text.slice(start, i).trimEnd();
       const next = text.slice(i);
       if (before.trim().length >= 16) {
-        const cue = next.match(subordinate) ?? (before.endsWith(',') ? next.match(afterComma) : null);
+        const dependent = next.match(subordinate) ?? (before.endsWith(',') ? next.match(dependentAfterComma) : null);
+        // A coordinator following a dependent clause has ambiguous scope. Keep
+        // it attached rather than inventing a visual relationship.
+        const parallel = before.endsWith(',') && depth === 0 ? next.match(coordinator) : null;
+        const cue = dependent ?? parallel;
         const following = cue && next.slice(cue[0].length).match(/^\s+([^.!?;:]+)/u);
         const meaningful = cue?.[0].toLowerCase() === 'and'
           ? before.length >= 30 && following?.[1].trim().length >= 20
           : following?.[1].trim().length >= 9;
         if (meaningful) {
-          split(i - 1, 1);
+          split(i - 1, dependent ? 1 : 0);
         } else if (char === '(' && /^\([^()]{16,}\)/u.test(next) &&
             !/^\(\s*(?:cf\.|e\.g\.|i\.e\.|pp?\.|fig\.|\d)/iu.test(next)) {
           asideDepth = depth;
@@ -231,7 +243,7 @@ export function formatParagraph(text, density = 'light') {
         const punctuation = text.slice(i + 1).match(/^[,;:.!?]+/u)?.[0] ?? '';
         let resume = i + 1 + punctuation.length;
         if (!text.slice(resume).trim()) resume = text.length;
-        split(resume, /[.!?]$/u.test(punctuation) ? 0 : asideDepth);
+        split(resume, /[.!?;:]$/u.test(punctuation) ? 0 : asideDepth);
         asideDepth = null;
         i = resume - 1;
         continue;
@@ -244,8 +256,10 @@ export function formatParagraph(text, density = 'light') {
     const candidate = text.slice(start, i + 1);
     if (char === '.' && (abbreviation.test(candidate) || candidate.endsWith('..'))) continue;
     if (clause ? (!structured || candidate.trim().length < 22 || next.length < 12)
-      : (!/^[“"'(]?[A-Z0-9]/u.test(next) || (!structured && candidate.trim().length < 55 && !transition.test(next)))) continue;
-    split(i + 1, clause ? 1 : 0);
+      : !sentenceStart.test(next)) continue;
+    // Semicolons and colons provide useful breaks but do not by themselves
+    // tell us whether the next clause is logically subordinate.
+    split(i + 1, 0);
   }
   if (start < text.length) parts.push({ text: text.slice(start), depth });
   return parts;

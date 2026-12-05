@@ -1,3 +1,5 @@
+import { createResume } from './resume.js';
+import { createAids } from './aids.js';
 import { wordPrefixes } from './bionic.js';
 import { getDocument, GlobalWorkerOptions } from './vendor/pdf.mjs';
 import { paragraphsFromPage, formatParagraph, highlightParts } from './engine.js';
@@ -42,7 +44,7 @@ let fontSize = Number.isInteger(preferences?.fontSize)
   : 20;
 let bionic = ['off', 'normal', 'strong'].includes(preferences?.bionic) ? preferences.bionic : 'normal';
 let theme = preferences?.theme === 'dark' ? 'dark' : 'ivory';
-let focus = false;
+let focus = preferences?.focus === true;
 let book = null;
 let pageNumber = 1;
 let pageSequence = 0;
@@ -52,6 +54,30 @@ let rendering = null;
 let cachedPage = null;
 let ocrJob = null;
 let exportJob = null;
+
+const resume = createResume({
+  openDocument,
+  pickFile: () => fileInput.click(),
+  goToPage,
+  notice: setNotice
+});
+const aids = createAids({ getPassage: () => resume.currentPassage() });
+const modeLabels = {
+  structured: 'Indented clauses',
+  light: 'Sentence breaks',
+  plain: 'Paragraphs',
+  original: 'Original PDF page'
+};
+
+function savePreferences() {
+  remember(preferenceKey, { mode, fontSize, theme, bionic, focus });
+}
+
+function updateAids() {
+  const available = !article.hidden && Boolean(article.querySelector('p'));
+  get('read-aloud').disabled = !available;
+  get('word-reader').disabled = !available;
+}
 
 const passwordDialog = get('password-dialog');
 
@@ -96,7 +122,7 @@ function updateControls() {
   get('page-next').disabled = !total || pageNumber >= total;
   get('page-kicker').textContent = 'Page ' + pageNumber;
   get('page-foot').textContent = total ? 'Page ' + pageNumber + ' of ' + total : '';
-  get('view-label').textContent = sheet.dataset.original === 'true' ? 'Original view' : mode[0].toUpperCase() + mode.slice(1) + ' view';
+  get('view-label').textContent = sheet.dataset.original === 'true' ? modeLabels.original : modeLabels[mode];
   for (const button of modeButtons) {
     button.setAttribute('aria-pressed', String(mode === button.dataset.mode));
   }
@@ -105,9 +131,9 @@ function updateControls() {
   get('bionic').disabled = mode === 'original';
   document.documentElement.dataset.theme = theme;
   document.body.dataset.focus = String(focus);
-  get('theme-toggle').textContent = theme === 'dark' ? 'Ivory' : 'Dark';
+  get('theme-toggle').textContent = theme === 'dark' ? 'Paper' : 'Dark';
   get('theme-toggle').setAttribute('aria-pressed', String(theme === 'dark'));
-  get('theme-toggle').setAttribute('aria-label', theme === 'dark' ? 'Use ivory theme' : 'Use dark theme');
+  get('theme-toggle').setAttribute('aria-label', theme === 'dark' ? 'Use paper theme' : 'Use dark theme');
   get('focus-mode').textContent = focus ? 'Exit focus' : 'Focus';
   get('focus-mode').setAttribute('aria-pressed', String(focus));
   get('size-down').disabled = mode === 'original' || fontSize <= minSize;
@@ -131,15 +157,17 @@ function setStatus(message, originalButton = false) {
 function setMode(next) {
   if (next === mode || !modes.has(next)) return;
   mode = next;
-  remember(preferenceKey, { mode, fontSize, theme, bionic });
+  savePreferences();
   updateControls();
   showPage();
 }
 
 function setFontSize(next) {
+  resume.capture();
   fontSize = Math.min(maxSize, Math.max(minSize, next));
-  remember(preferenceKey, { mode, fontSize, theme, bionic });
+  savePreferences();
   updateControls();
+  resume.restore();
 }
 
 function appendWords(parent, text) {
@@ -278,6 +306,8 @@ async function startOcr(page) {
 
 async function showPage() {
   if (!book) return;
+  resume.beforeRender();
+  aids.reset();
   const sequence = ++pageSequence;
   const currentBook = book;
   const requestedPage = pageNumber;
@@ -289,10 +319,11 @@ async function showPage() {
   rendering?.cancel();
   if (!ocrJob) setNotice('');
   article.hidden = true;
+  updateAids();
   original.hidden = true;
   article.dataset.mode = mode;
   sheet.dataset.original = String(mode === 'original');
-  get('view-label').textContent = sheet.dataset.original === 'true' ? 'Original view' : mode[0].toUpperCase() + mode.slice(1) + ' view';
+  get('view-label').textContent = sheet.dataset.original === 'true' ? modeLabels.original : modeLabels[mode];
   sheet.setAttribute('aria-busy', 'true');
   setStatus('Opening page ' + requestedPage + '…');
 
@@ -321,11 +352,16 @@ async function showPage() {
     if (sequence !== pageSequence) return;
     if (!result.paragraphs.some(paragraph => paragraph.trim())) {
       sheet.dataset.original = 'true';
-      get('view-label').textContent = 'Original view';
+      get('view-label').textContent = modeLabels.original;
       await renderOriginal(page, sequence);
       if (sequence === pageSequence) {
         setStatus('');
-        if (!ocrJob) scannedNotice(page);
+        if (!ocrJob && currentBook.resumeOcrPage === requestedPage) {
+          currentBook.resumeOcrPage = null;
+          startOcr(page);
+        } else if (!ocrJob) {
+          scannedNotice(page);
+        }
       }
       return;
     }
@@ -333,6 +369,7 @@ async function showPage() {
     article.hidden = false;
     setStatus('');
     if (recognized) {
+      remember(currentBook.positionKey + '.ocr-page', requestedPage);
       setNotice('Text recognized locally with English OCR. Verify the wording in the original PDF.', 'Show original PDF', () => setMode('original'));
     } else if (result.uncertain) {
       setNotice('The reading order may be uncertain on this page. Use Original to check the layout.');
@@ -342,7 +379,11 @@ async function showPage() {
       setStatus('Folio could not display this page.', mode !== 'original');
     }
   } finally {
-    if (sequence === pageSequence) sheet.setAttribute('aria-busy', 'false');
+    if (sequence === pageSequence) {
+      sheet.setAttribute('aria-busy', 'false');
+      resume.afterRender(currentBook, requestedPage);
+      updateAids();
+    }
   }
 }
 
@@ -356,6 +397,8 @@ function goToPage(value, { scroll = true } = {}) {
     pageInput.value = String(pageNumber);
     return;
   }
+  resume.beforeRender();
+  book.resumeOcrPage = null;
   pageNumber = next;
   remember(book.positionKey, next);
   updateControls();
@@ -372,6 +415,7 @@ function goToPage(value, { scroll = true } = {}) {
 
 async function openDocument(file) {
   const sequence = ++uploadSequence;
+  aids.reset();
   if (exportJob) {
     exportJob.abort();
     exportJob = null;
@@ -411,6 +455,7 @@ async function openDocument(file) {
       await task.destroy();
       return;
     }
+    resume.beforeRender();
     const oldBook = book;
     const positionKey = 'folio.position.' + (pdf.fingerprints?.[0] ?? (file ? file.name : 'sample'));
     const name = sample ? sampleTitle : file.name.replace(/\.pdf$/i, '') || 'PDF document';
@@ -419,6 +464,10 @@ async function openDocument(file) {
     cachedPage = null;
     const previousPosition = stored(positionKey);
     pageNumber = Number.isSafeInteger(previousPosition) ? Math.min(pdf.numPages, Math.max(1, previousPosition)) : 1;
+    if (mode !== 'original' && stored(positionKey + '.ocr-page') === pageNumber) {
+      book.resumeOcrPage = pageNumber;
+    }
+    resume.documentOpened(book, file, pageNumber);
     get('book-title').textContent = name;
     document.title = name + ' · Folio';
     get('open-demo').hidden = sample;
@@ -475,7 +524,7 @@ async function saveReadingCopy() {
       title: currentBook.name,
       mode: exportMode,
       theme: exportTheme,
-        bionic,
+      bionic,
       fontSize: exportSize,
       async getRecognized(number, sourcePage) {
         const known = currentBook.ocr.get(number);
@@ -554,18 +603,21 @@ pageInput.addEventListener('blur', () => goToPage(Number(pageInput.value || page
 pageInput.addEventListener('focus', () => pageInput.select());
 get('bionic').addEventListener('change', event => {
   bionic = event.target.value;
-  remember(preferenceKey, { mode, fontSize, theme, bionic });
+  savePreferences();
   updateControls();
   showPage();
 });
 get('theme-toggle').addEventListener('click', () => {
   theme = theme === 'dark' ? 'ivory' : 'dark';
-  remember(preferenceKey, { mode, fontSize, theme, bionic });
+  savePreferences();
   updateControls();
 });
 get('focus-mode').addEventListener('click', () => {
+  resume.capture();
   focus = !focus;
+  savePreferences();
   updateControls();
+  resume.restore();
   if (sheet.dataset.original === 'true') showPage();
 });
 get('size-down').addEventListener('click', () => setFontSize(fontSize - 2));
@@ -575,9 +627,13 @@ for (const button of modeButtons) {
 }
 
 document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
   if (event.key === 'Escape' && focus) {
+    resume.capture();
     focus = false;
+    savePreferences();
     updateControls();
+    resume.restore();
     if (sheet.dataset.original === 'true') showPage();
     return;
   }
@@ -632,8 +688,30 @@ window.addEventListener('resize', () => {
   }, 125);
 });
 
-updateControls();
-openDocument();
+async function startReader() {
+  updateControls();
+  updateAids();
+  const isCurrent = () => uploadSequence === 0;
+  let previous = 'empty';
+  try {
+    previous = await resume.startup(isCurrent);
+  } catch {
+    // Browsers with storage disabled can still open local files.
+  }
+  if (!isCurrent()) return;
+  if (previous !== 'reselect') {
+    if (previous === 'empty') openDocument();
+    return;
+  }
+  const last = resume.lastDocument();
+  get('book-title').textContent = last?.name || 'Continue reading';
+  get('open-demo').hidden = false;
+  sheet.setAttribute('aria-busy', 'false');
+  setStatus('Choose the same PDF to return to your saved place.');
+
+}
+
+startReader();
 
 if (!window.folioNative && window.isSecureContext && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
