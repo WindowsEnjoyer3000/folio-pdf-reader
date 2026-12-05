@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#193f35">
+  <meta name="description" content="A local PDF reader that makes the structure of the written page easier to see.">
+  <title>Folio · PDF reader</title>
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#reader">Skip to page</a>
+  <header class="masthead">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+        <path d="M21 13c-4-4-9-5-15-4v22c6-1 11 0 15 4 4-4 9-5 15-4V9c-6-1-11 0-15 4Zm0 0v22M10 15c3 0 6 1 8 3m-8 3c3 0 6 1 8 3m6-6c2-2 5-3 8-3m-8 9c2-2 5-3 8-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Folio</span>
+      <span class="brand-caption">PDF reader</span>
+    </div>
+    <div class="header-actions">
+      <span class="privacy"><span aria-hidden="true"></span> Local to this device</span>
+      <input id="pdf-input" type="file" accept=".pdf,application/pdf" hidden>
+      <button id="open-pdf" class="open-button" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 17V7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v2M3 17l3-6h15l-3 7H5a2 2 0 0 1-2-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        Open PDF
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="controls" aria-label="Reader controls">
+      <div class="book">
+        <div class="document-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M7 3h7l4 4v14H7zM14 3v5h4M10 12h5m-5 4h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="book-detail">
+          <span class="eyebrow">Current document</span>
+          <h1 id="book-title">Opening sample…</h1>
+          <button type="button" class="text-button" id="open-demo" hidden>Open sample document</button>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <span class="eyebrow" id="mode-label">Reading view</span>
+        <div class="modes" role="group" aria-labelledby="mode-label">
+          <button type="button" data-mode="structured" aria-pressed="true"><span>Structured</span><small>Indented lines and cues</small></button>
+          <button type="button" data-mode="light" aria-pressed="false"><span>Light</span><small>Gentler breaks and cues</small></button>
+          <button type="button" data-mode="plain" aria-pressed="false"><span>Plain</span><small>Extracted paragraphs</small></button>
+          <button type="button" data-mode="original" aria-pressed="false"><span>Original</span><small>Original PDF page</small></button>
+        </div>
+      </div>
+
+      <div class="control-section type-section">
+        <span class="eyebrow" id="font-label">Text size</span>
+        <div class="font-controls" role="group" aria-labelledby="font-label">
+          <button type="button" id="size-down" aria-label="Decrease text size">A−</button>
+          <output id="font-size" aria-live="polite">20 px</output>
+          <button type="button" id="size-up" aria-label="Increase text size">A+</button>
+        </div>
+      </div>
+      <div class="control-section export-section">
+        <label class="prefix-control" for="bionic">Bionic emphasis
+          <select id="bionic"><option value="off">Off</option><option value="normal">Medium</option><option value="strong" selected>Strong</option></select>
+        </label>
+        <button id="save-copy" class="quiet-button" type="button" disabled>Save reading copy</button>
+      </div>
+    </aside>
+
+    <main id="reader" class="reader" tabindex="-1" aria-label="Document page">
+      <div class="page-bar">
+        <div class="reading-actions">
+          <span id="view-label" class="view-label">Structured view</span>
+          <button type="button" id="focus-mode" class="quiet-button" aria-pressed="false">Focus</button>
+          <button type="button" id="theme-toggle" class="quiet-button" aria-pressed="false">Dark</button>
+        </div>
+        <nav class="pagination" aria-label="Page navigation">
+          <button type="button" id="page-prev" aria-label="Previous page" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <form id="page-jump">
+            <label class="sr-only" for="page-input">Go to page</label>
+            <input id="page-input" type="text" inputmode="numeric" enterkeyhint="go" pattern="[0-9]+" size="3" value="1" autocomplete="off" disabled>
+            <span aria-hidden="true">/</span><span id="page-total" aria-label="Total pages">—</span>
+            <button type="submit" class="sr-only" tabindex="-1">Go</button>
+          </form>
+          <button type="button" id="page-next" aria-label="Next page" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m10 6 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </nav>
+      </div>
+      <small id="offline-status" role="status"></small>
+      <div id="export-status" class="notice" role="status" hidden></div>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div class="sheet" id="page-sheet" aria-busy="true">
+        <div id="page-kicker" class="eyebrow page-kicker">Page 1</div>
+        <article id="reader-text" aria-label="Extracted page text" hidden></article>
+        <div id="original-page" hidden><canvas id="source-canvas" role="img"></canvas></div>
+        <div id="page-status" role="status">Opening the sample document…</div>
+        <span class="page-ornament" aria-hidden="true"></span>
+      </div>
+      <div class="page-foot" id="page-foot"></div>
+    </main>
+  </div>
+  <dialog id="password-dialog">
+    <form id="password-form" method="dialog">
+      <label id="password-label" for="pdf-password">PDF password</label>
+      <input id="pdf-password" type="password" autocomplete="off" required>
+      <div>
+        <button type="button" class="quiet-button" id="password-cancel">Cancel</button>
+        <button type="submit" class="quiet-button" value="open">Unlock PDF</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="drop-overlay" aria-hidden="true" hidden>
+    <div><strong>Drop a PDF here</strong><span>Open it in Folio</span></div>
+  </div>
+</body>
+</html>
+
+
+
+
